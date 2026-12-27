@@ -277,3 +277,34 @@ details .fields {
     width: 108px;
   }
 }
+.name-row {
+  border-top: 1px solid #eee;
+  margin-top: 20px;
+  padding-top: 14px;
+}
+.name-row strong {
+  text-transform: capitalize;
+  color: var(--purple);
+}
+.naming {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 14px;
+  margin: 12px 0 18px;
+}
+.naming label {
+  min-width: 0;
+}
+#clear-demo {
+  justify-self: start;
+}
+.demo-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+.demo-check input {
+  width: auto;
+  margin: 0;
+}

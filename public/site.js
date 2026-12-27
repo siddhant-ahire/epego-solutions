@@ -32,28 +32,25 @@ function track(kind) {
 }
 if (document.readyState === "complete") track("View");
 else addEventListener("load", () => setTimeout(() => track("View"), 0));
-const navigation = {
-  home: "Home",
-  services: "Services",
-  industries: "Industries",
-  ...(s.gallery?.length ? { gallery: "Gallery" } : {}),
-  ...(s.clients?.length ? { clients: "Our Clients" } : {}),
-  about: "About Us",
-  contact: "Contact",
-};
+const h = s.headings;
+const navigation = Object.fromEntries(
+  ["home", "services", "industries", "gallery", "clients", "about", "contact"]
+    .filter((k) => !["gallery", "clients"].includes(k) || s[k]?.length)
+    .map((k) => [k, h[k].nav]),
+);
 const links = Object.values(navigation),
   ids = Object.keys(navigation);
 const whatsapp = `href="https://wa.me/${s.whatsapp.replace(/\D/g, "")}?text=Hi%20ZEPEGO%2C%20I%27d%20like%20to%20discuss%20a%20requirement." target="_blank" rel="noopener" data-track="WhatsApp"`;
 const hero = [s, ...s.services.slice(0, 2)];
 const call = (p) =>
   `<a href="tel:${p.replace(/[^+\d]/g, "")}" data-track="Call">${i("phone")}${e(p)}</a>`;
-const label = (t) => `<div class="label">${e(t)}</div>`;
+const label = (t) => (t.trim() ? `<div class="label">${e(t)}</div>` : "");
 $("#app").innerHTML = `
-<header><div class="wrap row">${logo}<nav>${links.map((l, n) => `<a href="#${ids[n]}">${l}</a>`).join("")}</nav><a href="#contact" class="btn">Get a Quote ${i("arrow-up-right")}</a><button class="mobile" aria-label="Menu">${i("menu")}</button></div></header>
+<header><div class="wrap row">${logo}<nav>${links.map((l, n) => `<a href="#${ids[n]}">${e(l)}</a>`).join("")}</nav><a href="#contact" class="btn">Get a Quote ${i("arrow-up-right")}</a><button class="mobile" aria-label="Menu">${i("menu")}</button></div></header>
 <section id="home"><div id="scene"></div><div class="wrap controls row"><div id="steps"></div><div class="row"><button aria-label="Previous slide">${i("arrow-left")}</button><button aria-label="Next slide">${i("arrow-right")}</button></div></div></section>
-<section class="block wrap" id="services">${label("What we do")}<div class="row sectiontitle"><h2>Our Core Services</h2><button id="all">View all services ${i("arrow-right")}</button></div>
+<section class="block wrap" id="services">${label(h.services.label)}<div class="row sectiontitle"><h2>${e(h.services.title)}</h2><button id="all">View all services ${i("arrow-right")}</button></div>
 <div class="cards">${s.services.map((v, n) => `<button class="card" data-n="${n}" ${n >= 4 ? "hidden" : ""}><img loading="lazy" src="${e(v.image)}" alt=""><span>${i(v.icon)}${e(v.title)}${i("arrow-up-right")}</span></button>`).join("")}</div></section>
-<section id="industries" class="block"><div class="wrap">${label("Who we serve")}<h2>Industries We Serve</h2><div class="grid">${s.industries
+<section id="industries" class="block"><div class="wrap">${label(h.industries.label)}<h2>${e(h.industries.title)}</h2><div class="grid">${s.industries
   .split(",")
   .map(
     (v, n) =>
@@ -61,9 +58,9 @@ $("#app").innerHTML = `
   )
   .join("")}</div></div></section>
 ${portfolioSections(s, label)}
-<section id="about" class="block wrap split"><img src="/p15.webp" alt="Business meeting" loading="lazy"><div>${label("About us")}<h2>About ZEPEGO Solutions</h2><p>${e(s.about)}</p><a href="#contact" class="btn">Discuss your project ${i("arrow-right")}</a></div></section>
-<section id="contact" class="block"><div class="wrap split"><div>${label("Contact us")}<h2>Get in touch</h2><div class="direct">${call(s.phone)}${s.alternate ? call(s.alternate) : ""}<a ${whatsapp}>${wa} WhatsApp</a>${s.instagram ? `<a href="https://www.instagram.com/${e(s.instagram.replace("@", ""))}/" data-track="Instagram" target="_blank" rel="noopener">${i("arrow-up-right")} Instagram</a>` : ""}<a data-track="Email" href="mailto:${e(s.email)}">${i("mail")}${e(s.email)}</a><span>${i("map-pin")}${e(s.location)}</span><button id="share" data-track="Share">${i("share-2")} Share contact</button></div></div>
-<form><h3>Request a quote</h3><label>Full name<input required maxlength="100" name="name" autocomplete="name"></label><label>Phone number<input required name="phone" type="tel" maxlength="30" autocomplete="tel"></label><label>Email (optional)<input type="email" name="email" autocomplete="email"></label><label>Service<select name="service"><option>General enquiry</option>${s.services.map((v) => `<option>${e(v.title)}</option>`).join("")}</select></label><input hidden name="website" tabindex="-1"><label>How can we help?<textarea name="message" required maxlength="3000" rows="3"></textarea></label><small>ZEPEGO will use these details to respond to your enquiry.</small><button class="btn">Submit enquiry ${i("arrow-right")}</button><output role="status"></output></form></div></section>
+<section id="about" class="block wrap split"><img src="/p15.webp" alt="Business meeting" loading="lazy"><div>${label(h.about.label)}<h2>${e(h.about.title)}</h2><p>${e(s.about)}</p><a href="#contact" class="btn">Discuss your project ${i("arrow-right")}</a></div></section>
+<section id="contact" class="block"><div class="wrap split"><div>${label(h.contact.label)}<h2>${e(h.contact.title)}</h2><div class="direct">${call(s.phone)}${s.alternate ? call(s.alternate) : ""}<a ${whatsapp}>${wa} WhatsApp</a>${s.instagram ? `<a href="https://www.instagram.com/${e(s.instagram.replace("@", ""))}/" data-track="Instagram" target="_blank" rel="noopener">${i("arrow-up-right")} Instagram</a>` : ""}<a data-track="Email" href="mailto:${e(s.email)}">${i("mail")}${e(s.email)}</a><span>${i("map-pin")}${e(s.location)}</span><button id="share" data-track="Share">${i("share-2")} Share contact</button></div></div>
+<form><h3>${e(h.contact.form)}</h3><label>Full name<input required maxlength="100" name="name" autocomplete="name"></label><label>Phone number<input required name="phone" type="tel" maxlength="30" autocomplete="tel"></label><label>Email (optional)<input type="email" name="email" autocomplete="email"></label><label>Service<select name="service"><option>General enquiry</option>${s.services.map((v) => `<option>${e(v.title)}</option>`).join("")}</select></label><input hidden name="website" tabindex="-1"><label>How can we help?<textarea name="message" required maxlength="3000" rows="3"></textarea></label><small>ZEPEGO will use these details to respond to your enquiry.</small><button class="btn">Submit enquiry ${i("arrow-right")}</button><output role="status"></output></form></div></section>
 <footer class="wrap row">© ${new Date().getFullYear()} ZEPEGO Solutions<button id="privacy">Privacy</button></footer>
 <dialog><button aria-label="Close">${i("x")}</button><article></article></dialog>`;
 let index = 0;

@@ -29,3 +29,19 @@ export async function api(path, data) {
     );
   return out;
 }
+
+export function nameFields(key, values) {
+  const titles = {
+    nav: "Menu label",
+    title: "Section heading",
+    label: "Small heading (optional)",
+    form: "Enquiry form heading",
+  };
+  return `<div class="naming">${Object.entries(titles)
+    .filter(([k]) => Object.hasOwn(values, k))
+    .map(
+      ([k, t]) =>
+        `<label>${t}<input data-section="${key}" data-name="${k}" value="${esc(values[k])}" maxlength="${k === "nav" ? 24 : 90}" ${k === "label" ? "" : 'required pattern=".*\\S.*"'}></label>`,
+    )
+    .join("")}</div>`;
+}

@@ -1,3 +1,4 @@
+import { nameFields } from "./shared.js";
 import { $, esc as e, icon as i, api } from "./shared.js";
 export function editPortfolio(site, mark) {
   site.clients ??= [];
@@ -8,10 +9,11 @@ export function editPortfolio(site, mark) {
   };
   $("section").innerHTML =
     `<form id="portfolio"><h2>Clients & Gallery</h2><small>Each section appears on the website once you publish its first entry. Only upload work and logos you have permission to share.</small>
+ <button type="button" id="clear-demo" class="remove" ${[...site.clients, ...site.gallery].some((v) => v.demo) ? "" : "hidden"}>Remove all demo entries</button>
  ${Object.entries(sections)
    .map(
      ([key, [title, item]]) =>
-       `<div class="panel" data-group="${key}"><div class="row"><h3>${title}</h3><button class="add-item" type="button">${i("plus")} Add ${item}</button></div><div class="entries"></div></div>`,
+       `<div class="panel" data-group="${key}"><div class="row"><h3>${title}</h3><button class="add-item" type="button">${i("plus")} Add ${item}</button></div>${nameFields(key, site.headings[key])}<div class="entries"></div></div>`,
    )
    .join("")}
  <div class="save panel"><output role="status"></output><button class="btn">Publish changes ${i("arrow-up-right")}</button></div></form>`;
@@ -32,7 +34,8 @@ export function editPortfolio(site, mark) {
           const field = (k, title, required = false) =>
             `<label>${title}<input data-field="${k}" maxlength="120" value="${e(v[k])}" ${required ? "required" : ""}></label>`;
           const photos = project ? v.photos : v.logo ? [v.logo] : [];
-          return `<details data-pos="${n}" ${open === n ? "open" : ""}><summary>${n + 1}. <span>${e(project ? v.title : v.name) || "New " + item}</span></summary>
+          return `<details data-pos="${n}" ${open === n ? "open" : ""}><summary>${n + 1}. <span>${e(project ? v.title : v.name) || "New " + item}</span>${v.demo ? " · Demo" : ""}</summary>
+ ${v.demo ? '<label class="demo-check"><input type="checkbox" checked data-demo> Show Demo badge until you replace this sample with real details</label>' : ""}
  <div class="fields">${project ? field("title", "Project name", true) + field("category", "Service (optional)") + field("location", "Location (optional)") + `<label>Project description (optional)<textarea rows="3" data-field="caption" maxlength="800">${e(v.caption)}</textarea></label>` : field("name", "Client name", true)}</div>
  <div class="photo-strip">${photos.map((url, j) => `<div><img src="${e(url)}" alt="${project ? "Project photo " + (j + 1) : "Client logo"}">${project ? (j ? `<button type="button" data-cover="${j}">Set as cover</button>` : "<small>Cover</small>") : ""}<button type="button" class="remove" data-drop="${j}">Remove ${project ? "photo" : "logo"}</button></div>`).join("")}</div>
  <label>${project ? "Add photos (1–12 per project)" : "Client logo (optional)"}<input type="file" accept="image/jpeg,image/png,image/webp" ${project ? "multiple" : ""}></label>
@@ -41,6 +44,21 @@ export function editPortfolio(site, mark) {
         })
         .join("") || `<small>No ${item}s yet. This section is hidden.</small>`;
   }
+  $("#clear-demo").onclick = () => {
+    if (
+      !confirm(
+        "Remove all items marked Demo on publish? Your other entries will stay.",
+      )
+    )
+      return;
+    for (const key of Object.keys(sections)) {
+      const items = site[key];
+      items.splice(0, items.length, ...items.filter((v) => !v.demo));
+      render(key);
+    }
+    $("#clear-demo").hidden = true;
+    changed();
+  };
   for (const group of form.querySelectorAll("[data-group]")) {
     const key = group.dataset.group,
       list = site[key],
@@ -86,6 +104,16 @@ export function editPortfolio(site, mark) {
       else current?.querySelector("summary").focus();
     };
     group.oninput = ({ target: t }) => {
+      if (t.dataset.section) {
+        site.headings[key][t.dataset.name] = t.value;
+        changed();
+        return;
+      }
+      if (t.hasAttribute("data-demo")) {
+        list[t.closest("details").dataset.pos].demo = t.checked;
+        changed();
+        return;
+      }
       const k = t.dataset.field;
       if (!k) return;
       const d = t.closest("details");
@@ -130,7 +158,8 @@ export function editPortfolio(site, mark) {
   form.addEventListener(
     "invalid",
     (ev) => {
-      ev.target.closest("details").open = true;
+      const d = ev.target.closest("details");
+      if (d) d.open = true;
     },
     true,
   );
@@ -146,7 +175,13 @@ export function editPortfolio(site, mark) {
     }
     $(".workspace").inert = true;
     try {
-      await api("portfolio", { clients: site.clients, gallery: site.gallery });
+      await api("portfolio", {
+        clients: site.clients,
+        gallery: site.gallery,
+        headings: site.headings,
+      });
+      render("gallery");
+      render("clients");
       mark(false);
       status.textContent = "Published successfully";
     } catch (err) {

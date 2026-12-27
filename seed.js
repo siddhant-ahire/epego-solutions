@@ -88,3 +88,79 @@ export default {
     ),
   ],
 };
+
+export const headings = {
+  home: { nav: "Home" },
+  services: {
+    nav: "Services",
+    title: "Our Core Services",
+    label: "What we do",
+  },
+  industries: {
+    nav: "Industries",
+    title: "Industries We Serve",
+    label: "Who we serve",
+  },
+  gallery: {
+    nav: "Gallery",
+    title: "Work Gallery",
+    label: "Selected projects",
+  },
+  clients: {
+    nav: "Our Clients",
+    title: "Our Clients",
+    label: "Who we work with",
+  },
+  about: {
+    nav: "About Us",
+    title: "About ZEPEGO Solutions",
+    label: "About us",
+  },
+  contact: {
+    nav: "Contact",
+    title: "Get in touch",
+    label: "Contact us",
+    form: "Request a quote",
+  },
+};
+export const demoClients = [
+  "Arcvale Studios",
+  "Koru Vale",
+  "Tessara Works",
+  "Bloomfield Labs",
+  "Orbit & Oak",
+].map((name, n) => ({ name, logo: "/demo-" + (n + 1) + ".svg", demo: true }));
+export const demoGallery = [
+  {
+    title: "Open-plan studio",
+    category: "Office interiors",
+    location: "Andheri, Mumbai",
+    caption:
+      "A workspace concept with daylight at the desks and a separate meeting room for focused conversations.",
+    photos: ["/p1.webp", "/p3.webp"],
+  },
+  {
+    title: "Commercial tower",
+    category: "Civil construction",
+    location: "Navi Mumbai",
+    caption:
+      "A commercial building concept showing the structural frame and a finished glass façade.",
+    photos: ["/p2.webp", "/p17.webp"],
+  },
+  {
+    title: "Corporate reception",
+    category: "Turnkey fit-out",
+    location: "Bandra, Mumbai",
+    caption:
+      "A reception concept pairing a timber feature wall with warm lighting and a marble counter.",
+    photos: ["/lobby.webp"],
+  },
+].map((p) => ({ ...p, demo: true }));
+export const flooring = {
+  title: "Insomniacs office flooring",
+  category: "Laminate flooring",
+  location: "",
+  caption:
+    "ZEPEGO fitted 8 mm PANACHE water-resistant laminate flooring for the Insomniacs team. We cut and aligned the interlocking panels to fit the office layout, installed trim at the edges and transitions, then inspected and cleaned the finished floor.",
+  photos: ["/flooring-2.webp", "/flooring-1.webp"],
+};

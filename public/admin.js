@@ -1,3 +1,4 @@
+import { nameFields } from "./shared.js";
 import { editPortfolio } from "./portfolio-editor.js";
 import { $, esc as e, icon as i, api, logo } from "./shared.js";
 let days = 30,
@@ -36,6 +37,7 @@ function discard() {
   return true;
 }
 async function load() {
+  if ($(".workspace")) $(".workspace").inert = true;
   try {
     data = await api("dashboard?days=" + days);
   } catch {
@@ -164,8 +166,16 @@ function editor() {
   }
   const photo = (v) =>
     `<label>Replace image · JPEG, PNG or WebP up to 12 MB<img class="thumb" src="${e(v.image)}" alt="Current image"><input type="file" accept="image/jpeg,image/png,image/webp"></label>`;
-  $("section").innerHTML =
-    `<form id="editor"><h2>Edit website</h2><div class="panel"><h3>Homepage</h3>${fields(s, { tagline: "Tagline", headline: "Headline", accent: "Highlighted line", intro: "Introduction", about: "About us", industries: "Industries, separated by commas" })}${photo(s)}</div>
+  $("section").innerHTML = `<form id="editor"><h2>Edit website</h2>
+ <div class="panel"><h3>Section names & navigation</h3><small>Menu labels and headings can be different. Clear a small heading to hide it.</small>
+ ${Object.entries(s.headings)
+   .map(
+     ([key, value]) =>
+       `<div class="name-row"><strong>${e(key)}</strong>${nameFields(key, value)}</div>`,
+   )
+   .join(
+     "",
+   )}</div><div class="panel"><h3>Homepage</h3>${fields(s, { tagline: "Tagline", headline: "Headline", accent: "Highlighted line", intro: "Introduction", about: "About us", industries: "Industries, separated by commas" })}${photo(s)}</div>
  <div class="panel"><h3>Contact details</h3>${fields(s, { phone: "Main phone", alternate: "Second phone (optional)", whatsapp: "WhatsApp with country code", instagram: "Instagram username (optional)", email: "Email", location: "Location" })}</div>
  <div class="panel"><h3>Services</h3><div id="servicesList"></div><button type="button" id="add">${i("plus")} Add service</button></div>
  <div class="panel save"><output role="status"></output><button class="btn">Publish changes ${i("arrow-up-right")}</button></div></form>`;
@@ -207,6 +217,10 @@ function editor() {
   const model = (t) =>
     t.closest("details") ? s.services[t.closest("details").dataset.index] : s;
   form.oninput = ({ target: t }) => {
+    if (t.dataset.section) {
+      s.headings[t.dataset.section][t.dataset.name] = t.value;
+      changed();
+    }
     if (t.dataset.key) {
       model(t)[t.dataset.key] = t.value;
       changed();

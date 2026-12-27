@@ -62,8 +62,22 @@ test("ZEPEGO public and private flows", async (t) => {
     (await (await request("dashboard")).json()).leads[0].status,
     "Closed",
   );
-  assert.deepEqual(site.clients, []);
-  assert.deepEqual(site.gallery, []);
+  assert.equal(site.clients[0].name, "Insomniacs");
+  assert.equal(site.gallery[0].photos.length, 2);
+  assert.equal(site.clients.filter((c) => c.demo).length, 5);
+  assert.equal(site.gallery.filter((p) => p.demo).length, 3);
+  assert.ok(
+    (
+      await request("portfolio", {
+        clients: site.clients,
+        gallery: site.gallery,
+      })
+    ).ok,
+  );
+  site.headings.gallery.title = "Recent work";
+  site.headings.services.nav = "Solutions";
+  site.headings.clients.label = "";
+  assert.equal((await request("site", { ...site, headings: {} })).status, 400);
   const clients = [{ name: "Example", logo: "" }];
   const project = {
     title: "Office",
@@ -91,6 +105,7 @@ test("ZEPEGO public and private flows", async (t) => {
   assert.ok((await request("site", site)).ok);
   assert.equal((await (await request("site")).json()).headline, "Published");
   const after = await (await request("site")).json();
+  assert.deepEqual(after.headings, site.headings);
   assert.deepEqual(after.clients, clients);
   assert.deepEqual(after.gallery, [project]);
   assert.ok((await request("portfolio", { clients: [], gallery: [] })).ok);

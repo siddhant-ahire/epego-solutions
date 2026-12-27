@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { randomBytes, timingSafeEqual, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import sharp from "sharp";
-import seed from "./seed.js";
+import seed, { headings, demoClients, demoGallery, flooring } from "./seed.js";
 const app = express(),
   dir = process.env.DATA_DIR || "data",
   prod = process.env.NODE_ENV === "production";
@@ -25,11 +25,30 @@ CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY,created INTEGER,name TEX
 CREATE TABLE IF NOT EXISTS events(created INTEGER,visitor TEXT,kind TEXT,device TEXT,browser TEXT,source TEXT,place TEXT,ms INTEGER);
 CREATE INDEX IF NOT EXISTS dates ON events(created)`);
 sql("INSERT OR IGNORE INTO content VALUES(1,?)").run(JSON.stringify(seed));
-const content = () => ({
-  clients: [],
-  gallery: [],
-  ...JSON.parse(sql("SELECT json FROM content").get().json),
-});
+const content = () => JSON.parse(sql("SELECT json FROM content").get().json);
+// Initialize older sites once. Explicit removals stay removed after restart.
+const initial = content();
+if (!initial.headings) {
+  initial.headings = headings;
+  if (!initial.clients?.length)
+    initial.clients = [{ name: "Insomniacs", logo: "" }, ...demoClients];
+  if (!initial.gallery?.length) initial.gallery = [flooring, ...demoGallery];
+  sql("UPDATE content SET json=?").run(JSON.stringify(initial));
+}
+function validHeadings(values, keys = Object.keys(headings)) {
+  return keys.every((key) =>
+    Object.keys(headings[key]).every((field) => {
+      const text = values?.[key]?.[field];
+      return (
+        typeof text === "string" &&
+        (field === "label" || text.trim()) &&
+        text.length <= (field === "nav" ? 24 : 90)
+      );
+    }),
+  );
+}
+const demoPhotos = new Set([flooring, ...demoGallery].flatMap((p) => p.photos));
+const demoLogos = new Set(demoClients.map((c) => c.logo));
 const sessions = new Map(),
   hits = new Map(),
   token = (req) =>
@@ -248,12 +267,17 @@ app.post("/api/portfolio", (req, res) => {
     /^\/media\/[a-f0-9-]{36}\.webp$/.test(url) &&
     fs.existsSync(dir + url);
   if (
+    (req.body.headings !== undefined &&
+      !validHeadings(req.body.headings, ["clients", "gallery"])) ||
     !Array.isArray(clients) ||
     clients.length > 60 ||
     !Array.isArray(gallery) ||
     gallery.length > 60 ||
     !clients.every(
-      (c) => text(c?.name) && c.name.trim() && (c.logo === "" || photo(c.logo)),
+      (c) =>
+        text(c?.name) &&
+        c.name.trim() &&
+        (c.logo === "" || demoLogos.has(c.logo) || photo(c.logo)),
     ) ||
     !gallery.every(
       (p) =>
@@ -265,21 +289,31 @@ app.post("/api/portfolio", (req, res) => {
         Array.isArray(p.photos) &&
         p.photos.length > 0 &&
         p.photos.length <= 12 &&
-        p.photos.every(photo),
+        p.photos.every((url) => demoPhotos.has(url) || photo(url)),
     )
   )
     return invalid(res);
   const updated = {
     ...content(),
-    clients: clients.map(({ name, logo }) => ({ name: name.trim(), logo })),
-    gallery: gallery.map(({ title, category, location, caption, photos }) => ({
-      title: title.trim(),
-      category: category.trim(),
-      location: location.trim(),
-      caption: caption.trim(),
-      photos,
+    clients: clients.map(({ name, logo, demo }) => ({
+      name: name.trim(),
+      logo,
+      ...(demo === true ? { demo: true } : {}),
     })),
+    gallery: gallery.map(
+      ({ title, category, location, caption, photos, demo }) => ({
+        ...(demo === true ? { demo: true } : {}),
+        title: title.trim(),
+        category: category.trim(),
+        location: location.trim(),
+        caption: caption.trim(),
+        photos,
+      }),
+    ),
   };
+  if (req.body.headings)
+    for (const key of ["gallery", "clients"])
+      updated.headings[key] = req.body.headings[key];
   sql("UPDATE content SET json=?").run(JSON.stringify(updated));
   res.json({ ok: true });
 });
@@ -295,6 +329,7 @@ app.post("/api/site", (req, res) => {
   const { services, ...base } = seed;
   if (
     !valid(s, base) ||
+    !validHeadings(s.headings) ||
     !phone(s.phone) ||
     !phone(s.whatsapp) ||
     (s.alternate && !phone(s.alternate)) ||

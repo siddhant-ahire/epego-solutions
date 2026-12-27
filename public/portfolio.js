@@ -2,22 +2,22 @@ import { $, esc as e, icon as i } from "./shared.js";
 
 export function portfolioSections(s, label) {
   const work = s.gallery?.length
-    ? `<section class="wrap block" id="gallery">${label("Selected projects")}<h2>Work Gallery</h2>
+    ? `<section class="wrap block" id="gallery">${label(s.headings.gallery.label)}<h2>${e(s.headings.gallery.title)}</h2>
  <div class="projects">${s.gallery
    .map(
      (
        p,
        n,
      ) => `<button type="button" class="project" data-project="${n}" ${n > 5 ? "hidden" : ""}>
- <span class="frame"><img loading="lazy" src="${e(p.photos[0])}" alt="">${p.photos.length > 1 ? `<small>${p.photos.length} photos</small>` : ""}</span>
+ <span class="frame">${p.demo ? '<span class="sample-tag">Demo</span>' : ""}<img loading="lazy" src="${e(p.photos[0])}" alt="">${p.photos.length > 1 ? `<small>${p.photos.length} photos</small>` : ""}</span>
  <span class="project-info"><span><strong>${e(p.title)}</strong><small>${e([p.category, p.location].filter(Boolean).join(" · "))}</small></span>${i("arrow-up-right")}</span></button>`,
    )
    .join("")}</div>
  ${s.gallery.length > 6 ? '<button class="more-work" aria-expanded="false">View all projects</button>' : ""}</section>`
     : "";
   const clients = s.clients?.length
-    ? `<section id="clients" class="block"><div class="wrap">${label("Who we work with")}<h2>Our Clients</h2>
- <ul class="client-grid">${s.clients.map((c) => `<li>${c.logo ? `<img loading="lazy" src="${e(c.logo)}" alt="">` : ""}<strong>${e(c.name)}</strong></li>`).join("")}</ul></div></section>`
+    ? `<section id="clients" class="block"><div class="wrap">${label(s.headings.clients.label)}<h2>${e(s.headings.clients.title)}</h2>
+ <ul class="client-grid">${s.clients.map((c) => `<li>${c.demo ? '<span class="sample-tag">Demo</span>' : ""}${c.logo ? `<img loading="lazy" src="${e(c.logo)}" alt="">` : ""}<strong>${e(c.name)}</strong></li>`).join("")}</ul></div></section>`
     : "";
   return work + clients;
 }
@@ -45,7 +45,7 @@ export function setupGallery(s) {
       count = p.photos.length;
     let index = 0;
     d.innerHTML = `<button type="button" aria-label="Close gallery">${i("x")}</button>
- <img class="full-photo" alt=""><div class="row viewer-caption"><div><small>${e([p.category, p.location].filter(Boolean).join(" · "))}</small><h3 id="work-title">${e(p.title)}</h3></div>
+ <img class="full-photo" alt=""><div class="row viewer-caption"><div><small>${e([p.category, p.location].filter(Boolean).join(" · "))}</small><h3 id="work-title">${p.demo ? "Demo · " : ""}${e(p.title)}</h3></div>
  <div class="row" ${count === 1 ? "hidden" : ""}><button aria-label="Previous photo">${i("arrow-left")}</button><span aria-live="polite"></span><button aria-label="Next photo">${i("arrow-right")}</button></div></div><p>${e(p.caption)}</p>`;
     const move = (step) => {
       index = (index + step + count) % count;
