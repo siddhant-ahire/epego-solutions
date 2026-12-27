@@ -101,10 +101,25 @@ test("ZEPEGO public and private flows", async (t) => {
   assert.ok(upload.ok);
   project.photos.push((await upload.json()).url);
   assert.ok((await request("portfolio", { clients, gallery: [project] })).ok);
+  assert.equal(site.brand.logo, "/logo.webp");
+  assert.equal(
+    (
+      await request("site", {
+        ...site,
+        brand: { ...site.brand, logo: "/media/../site.sqlite" },
+      })
+    ).status,
+    400,
+  );
+  site.brand.logo = project.photos[0];
+  site.brand.copyright = "© {year} Test";
+  site.brand.privacyText = "Test notice";
+  site.brand.showLogo = false;
   site.headline = "Published";
   assert.ok((await request("site", site)).ok);
   assert.equal((await (await request("site")).json()).headline, "Published");
   const after = await (await request("site")).json();
+  assert.deepEqual(after.brand, site.brand);
   assert.deepEqual(after.headings, site.headings);
   assert.deepEqual(after.clients, clients);
   assert.deepEqual(after.gallery, [project]);

@@ -4,8 +4,16 @@ export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 export const icon = (k) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[k] || icons["building-2"]}</svg>`;
-export const logo =
-  '<a href="/" class="logo"><img src="/logo.webp" alt="ZEPEGO Solutions"></a>';
+export function logo(brand) {
+  return `<a href="/" class="logo"><img src="${esc(brand?.logo || "/logo.webp")}" alt="${esc(brand?.alt || "ZEPEGO Solutions")}"></a>`;
+}
+export function footer(brand, preview = false) {
+  const copy = brand.copyright.replaceAll(
+    "{year}",
+    String(new Date().getFullYear()),
+  );
+  return `<footer class="wrap row">${brand.showLogo ? logo(brand) : ""}<div class="footer-copy">${brand.note.trim() ? `<strong>${esc(brand.note)}</strong>` : ""}${esc(copy)}</div>${preview ? `<span>${esc(brand.privacyLabel)}</span>` : `<button id="privacy">${esc(brand.privacyLabel)}</button>`}</footer>`;
+}
 export async function api(path, data) {
   const file = data instanceof File;
   const response = await fetch(

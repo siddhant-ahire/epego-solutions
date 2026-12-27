@@ -1,6 +1,6 @@
 import { nameFields } from "./shared.js";
 import { editPortfolio } from "./portfolio-editor.js";
-import { $, esc as e, icon as i, api, logo } from "./shared.js";
+import { $, esc as e, icon as i, api, logo, footer } from "./shared.js";
 let days = 30,
   data,
   tab = 0,
@@ -14,7 +14,13 @@ const date = (ms) =>
   });
 function login() {
   $("#app").innerHTML =
-    `<form class="login">${logo}<h3>Admin sign in</h3><label>Password<input type="password" name="password" required autocomplete="current-password"></label><button class="btn">Sign in ${i("arrow-right")}</button><output></output></form>`;
+    `<form class="login">${logo()}<h3>Admin sign in</h3><label>Password<input type="password" name="password" required autocomplete="current-password"></label><button class="btn">Sign in ${i("arrow-right")}</button><output></output></form>`;
+  const loginLogo = $(".login .logo");
+  api("site")
+    .then((site) => {
+      loginLogo.outerHTML = logo(site.brand);
+    })
+    .catch(() => {});
   $("form").onsubmit = async (ev) => {
     ev.preventDefault();
     try {
@@ -44,7 +50,7 @@ async function load() {
     return login();
   }
   $("#app").innerHTML =
-    `<header><div class="wrap row">${logo}<a href="/" target="_blank">View site ${i("arrow-up-right")}</a><button>${i("log-out")}Sign out</button></div></header><div class="workspace"><div class="tabs">${tabs.map((t, n) => `<button class="${tab === n ? "active" : ""}">${i(["chart-no-axes-combined", "inbox", "pencil", "briefcase-business"][n])}${t}</button>`).join("")}</div><section></section></div>`;
+    `<header><div class="wrap row">${logo(data.site.brand)}<a href="/" target="_blank">View site ${i("arrow-up-right")}</a><button>${i("log-out")}Sign out</button></div></header><div class="workspace"><div class="tabs">${tabs.map((t, n) => `<button class="${tab === n ? "active" : ""}">${i(["chart-no-axes-combined", "inbox", "pencil", "briefcase-business"][n])}${t}</button>`).join("")}</div><section></section></div>`;
   $("header button").onclick = async () => {
     if (discard()) {
       await api("logout", {});
@@ -152,6 +158,11 @@ function inbox() {
 }
 function editor() {
   const s = data.site;
+  const brand = s.brand;
+  function brandField(key, label, max, rows = 0) {
+    const opts = `data-brand="${key}" maxlength="${max}" ${key === "note" ? "" : "required"}`;
+    return `<label>${label}${rows ? `<textarea ${opts} rows="${rows}">${e(brand[key])}</textarea>` : `<input ${opts} value="${e(brand[key])}">`}</label>`;
+  }
   function fields(obj, labels) {
     return (
       '<div class="fields">' +
@@ -167,6 +178,18 @@ function editor() {
   const photo = (v) =>
     `<label>Replace image · JPEG, PNG or WebP up to 12 MB<img class="thumb" src="${e(v.image)}" alt="Current image"><input type="file" accept="image/jpeg,image/png,image/webp"></label>`;
   $("section").innerHTML = `<form id="editor"><h2>Edit website</h2>
+ <div class="panel"><h3>Website logo</h3>
+ <div class="logo-editor"><div><img id="logo-preview" alt="Logo preview" src="${e(brand.logo)}"><button type="button" id="reset-logo">Restore original logo</button></div>
+ <div><label>Upload logo<input id="logo-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+ <small>PNG, WebP or JPEG up to 12 MB. Use a transparent PNG for a clean background.</small>
+ ${brandField("alt", "Logo description", 120)}</div></div></div>
+ <div class="panel"><h3>Footer</h3>
+ <label class="footer-toggle"><input type="checkbox" data-brand="showLogo" ${brand.showLogo ? "checked" : ""}> Show website logo in footer</label>
+ <div class="fields">${brandField("copyright", "Copyright line · {year} updates automatically", 200)}
+ ${brandField("privacyLabel", "Privacy link label", 60)}
+ ${brandField("note", "Extra line (optional)", 300, 2)}
+ ${brandField("privacyText", "Privacy notice", 5000, 5)}</div>
+ <small>Footer preview</small><div id="footer-preview"></div></div>
  <div class="panel"><h3>Section names & navigation</h3><small>Menu labels and headings can be different. Clear a small heading to hide it.</small>
  ${Object.entries(s.headings)
    .map(
@@ -193,6 +216,18 @@ function editor() {
     dirty = true;
     $("output").textContent = "Unpublished changes";
   };
+  const previewBrand = () => {
+    $("#footer-preview").innerHTML = footer(brand, true);
+    $("#footer-preview").inert = true;
+    $("#logo-preview").src = brand.logo;
+    $("#reset-logo").disabled = brand.logo === "/logo.webp";
+  };
+  previewBrand();
+  $("#reset-logo").onclick = () => {
+    brand.logo = "/logo.webp";
+    previewBrand();
+    changed();
+  };
   $("#add").onclick = () => {
     s.services.push({
       title: "New service",
@@ -217,6 +252,11 @@ function editor() {
   const model = (t) =>
     t.closest("details") ? s.services[t.closest("details").dataset.index] : s;
   form.oninput = ({ target: t }) => {
+    if (t.dataset.brand) {
+      brand[t.dataset.brand] = t.type === "checkbox" ? t.checked : t.value;
+      previewBrand();
+      changed();
+    }
     if (t.dataset.section) {
       s.headings[t.dataset.section][t.dataset.name] = t.value;
       changed();
@@ -237,8 +277,13 @@ function editor() {
     $("output").textContent = "Optimizing…";
     form.inert = true;
     try {
-      v.image = (await api("upload" + (v === s ? "?hero=1" : ""), file)).url;
-      t.previousElementSibling.src = v.image;
+      if (t.id === "logo-file") {
+        brand.logo = (await api("upload?logo=1", file)).url;
+        previewBrand();
+      } else {
+        v.image = (await api("upload" + (v === s ? "?hero=1" : ""), file)).url;
+        t.previousElementSibling.src = v.image;
+      }
       changed();
     } catch (err) {
       $("output").textContent = err.message;
@@ -252,6 +297,7 @@ function editor() {
     form.inert = true;
     try {
       await api("site", s);
+      $("header .logo").outerHTML = logo(brand);
       dirty = false;
       services();
       $("output").textContent = "Published successfully";

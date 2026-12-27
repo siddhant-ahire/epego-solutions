@@ -3,7 +3,13 @@ import { DatabaseSync } from "node:sqlite";
 import { randomBytes, timingSafeEqual, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import sharp from "sharp";
-import seed, { headings, demoClients, demoGallery, flooring } from "./seed.js";
+import seed, {
+  headings,
+  demoClients,
+  demoGallery,
+  flooring,
+  brandDefaults,
+} from "./seed.js";
 const app = express(),
   dir = process.env.DATA_DIR || "data",
   prod = process.env.NODE_ENV === "production";
@@ -25,7 +31,35 @@ CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY,created INTEGER,name TEX
 CREATE TABLE IF NOT EXISTS events(created INTEGER,visitor TEXT,kind TEXT,device TEXT,browser TEXT,source TEXT,place TEXT,ms INTEGER);
 CREATE INDEX IF NOT EXISTS dates ON events(created)`);
 sql("INSERT OR IGNORE INTO content VALUES(1,?)").run(JSON.stringify(seed));
-const content = () => JSON.parse(sql("SELECT json FROM content").get().json);
+const content = () => ({
+  brand: { ...brandDefaults },
+  ...JSON.parse(sql("SELECT json FROM content").get().json),
+});
+function validBrand(brand) {
+  if (!brand || typeof brand.showLogo !== "boolean") return false;
+  const limits = {
+    alt: 120,
+    copyright: 200,
+    note: 300,
+    privacyLabel: 60,
+    privacyText: 5000,
+  };
+  if (
+    !Object.entries(limits).every(
+      ([key, max]) =>
+        typeof brand[key] === "string" &&
+        brand[key].length <= max &&
+        (key === "note" || brand[key].trim()),
+    )
+  )
+    return false;
+  return (
+    brand.logo === brandDefaults.logo ||
+    (typeof brand.logo === "string" &&
+      /^\/media\/[a-f0-9-]{36}\.webp$/.test(brand.logo) &&
+      fs.existsSync(dir + brand.logo))
+  );
+}
 // Initialize older sites once. Explicit removals stay removed after restart.
 const initial = content();
 if (!initial.headings) {
@@ -244,12 +278,18 @@ app.post(
       await pic
         .rotate()
         .resize({
-          width: req.query.hero ? 1920 : req.query.gallery ? 1600 : 860,
-          height: 1500,
+          width: req.query.logo
+            ? 720
+            : req.query.hero
+              ? 1920
+              : req.query.gallery
+                ? 1600
+                : 860,
+          height: req.query.logo ? 360 : 1500,
           fit: "inside",
           withoutEnlargement: true,
         })
-        .webp({ quality: 82 })
+        .webp(req.query.logo ? { lossless: true } : { quality: 82 })
         .toFile(dir + "/media/" + name);
       res.json({ url: "/media/" + name });
     } catch {
@@ -330,6 +370,7 @@ app.post("/api/site", (req, res) => {
   if (
     !valid(s, base) ||
     !validHeadings(s.headings) ||
+    !validBrand(s.brand) ||
     !phone(s.phone) ||
     !phone(s.whatsapp) ||
     (s.alternate && !phone(s.alternate)) ||

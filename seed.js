@@ -164,3 +164,14 @@ export const flooring = {
     "ZEPEGO fitted 8 mm PANACHE water-resistant laminate flooring for the Insomniacs team. We cut and aligned the interlocking panels to fit the office layout, installed trim at the edges and transitions, then inspected and cleaned the finished floor.",
   photos: ["/flooring-2.webp", "/flooring-1.webp"],
 };
+
+export const brandDefaults = {
+  logo: "/logo.webp",
+  alt: "ZEPEGO Solutions",
+  showLogo: true,
+  copyright: "© {year} ZEPEGO Solutions",
+  note: "",
+  privacyLabel: "Privacy",
+  privacyText:
+    "We store enquiry details for follow-up. For 90 days we count visits and contact clicks with a random browser ID, browser and device type, referring site, approximate location when available and page load time. Enable Do Not Track to opt out. Contact us for removal of an enquiry.",
+};

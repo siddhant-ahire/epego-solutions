@@ -845,3 +845,53 @@ nav a {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.logo img {
+  height: 55px;
+  object-fit: contain;
+  object-position: left center;
+}
+footer .logo img {
+  width: 132px;
+  height: 44px;
+}
+.footer-copy {
+  flex: 1;
+  min-width: 0;
+}
+.footer-copy strong {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  margin-bottom: 4px;
+  white-space: pre-line;
+}
+footer.wrap {
+  gap: 24px;
+}
+footer button,
+footer span {
+  font-weight: 700;
+  color: var(--purple);
+  max-width: 35%;
+}
+.privacy-copy {
+  white-space: pre-wrap;
+}
+@media (max-width: 620px) {
+  .logo img {
+    height: 42px;
+  }
+  footer.wrap {
+    flex-direction: column;
+    text-align: center;
+    gap: 13px;
+  }
+  footer button,
+  footer span {
+    max-width: 100%;
+  }
+  footer .logo img {
+    object-position: center;
+  }
+}
