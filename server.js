@@ -25,7 +25,11 @@ CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY,created INTEGER,name TEX
 CREATE TABLE IF NOT EXISTS events(created INTEGER,visitor TEXT,kind TEXT,device TEXT,browser TEXT,source TEXT,place TEXT,ms INTEGER);
 CREATE INDEX IF NOT EXISTS dates ON events(created)`);
 sql("INSERT OR IGNORE INTO content VALUES(1,?)").run(JSON.stringify(seed));
-const content = () => JSON.parse(sql("SELECT json FROM content").get().json);
+const content = () => ({
+  clients: [],
+  gallery: [],
+  ...JSON.parse(sql("SELECT json FROM content").get().json),
+});
 const sessions = new Map(),
   hits = new Map(),
   token = (req) =>
@@ -58,7 +62,7 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use(express.json({ limit: "128kb" }));
+app.use(express.json({ limit: "768kb" }));
 app.use(
   "/media",
   express.static(dir + "/media", { maxAge: "1y", immutable: true }),
@@ -221,7 +225,7 @@ app.post(
       await pic
         .rotate()
         .resize({
-          width: req.query.hero ? 1920 : 860,
+          width: req.query.hero ? 1920 : req.query.gallery ? 1600 : 860,
           height: 1500,
           fit: "inside",
           withoutEnlargement: true,
@@ -234,6 +238,51 @@ app.post(
     }
   },
 );
+// Keep the portfolio independent of edits from another open website editor.
+app.post("/api/portfolio", (req, res) => {
+  const { clients, gallery } = req.body || {};
+  const text = (value, max = 120) =>
+    typeof value === "string" && value.length <= max;
+  const photo = (url) =>
+    typeof url === "string" &&
+    /^\/media\/[a-f0-9-]{36}\.webp$/.test(url) &&
+    fs.existsSync(dir + url);
+  if (
+    !Array.isArray(clients) ||
+    clients.length > 60 ||
+    !Array.isArray(gallery) ||
+    gallery.length > 60 ||
+    !clients.every(
+      (c) => text(c?.name) && c.name.trim() && (c.logo === "" || photo(c.logo)),
+    ) ||
+    !gallery.every(
+      (p) =>
+        text(p?.title) &&
+        p.title.trim() &&
+        text(p.category) &&
+        text(p.location) &&
+        text(p.caption, 800) &&
+        Array.isArray(p.photos) &&
+        p.photos.length > 0 &&
+        p.photos.length <= 12 &&
+        p.photos.every(photo),
+    )
+  )
+    return invalid(res);
+  const updated = {
+    ...content(),
+    clients: clients.map(({ name, logo }) => ({ name: name.trim(), logo })),
+    gallery: gallery.map(({ title, category, location, caption, photos }) => ({
+      title: title.trim(),
+      category: category.trim(),
+      location: location.trim(),
+      caption: caption.trim(),
+      photos,
+    })),
+  };
+  sql("UPDATE content SET json=?").run(JSON.stringify(updated));
+  res.json({ ok: true });
+});
 app.post("/api/site", (req, res) => {
   const s = req.body,
     valid = (v, model) =>
@@ -256,18 +305,17 @@ app.post("/api/site", (req, res) => {
     !s.services.every((v) => valid(v, services[0]))
   )
     return invalid(res);
-  sql("UPDATE content SET json=?").run(JSON.stringify(s));
+  const { clients, gallery } = content();
+  sql("UPDATE content SET json=?").run(
+    JSON.stringify({ ...s, clients, gallery }),
+  );
   res.json({ ok: true });
 });
 app.use((err, req, res, next) =>
-  res
-    .status(err.status || 500)
-    .json({
-      error:
-        err.status === 413
-          ? "File too large."
-          : "Unable to process the request.",
-    }),
+  res.status(err.status || 500).json({
+    error:
+      err.status === 413 ? "File too large." : "Unable to process the request.",
+  }),
 );
 export const server = app.listen(
   Number(process.env.PORT || 4179),

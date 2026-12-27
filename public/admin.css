@@ -207,3 +207,73 @@ details .fields {
     font-size: 12px;
   }
 }
+#portfolio {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+#portfolio .panel > .row {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+#portfolio h3 {
+  margin: 0;
+}
+.add-item,
+.entry-actions,
+.photo-strip {
+  font-weight: 750;
+  color: var(--purple);
+  font-size: 14px;
+}
+.entry-actions,
+.photo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 20px 0;
+}
+.entry-actions .remove {
+  margin-left: auto;
+}
+#portfolio input[type="file"] {
+  font-size: 14px;
+  padding: 12px;
+}
+.photo-strip > div {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.photo-strip img {
+  width: 138px;
+  aspect-ratio: 1.4;
+  border-radius: 9px;
+}
+[data-group="clients"] .photo-strip img {
+  object-fit: contain;
+}
+#portfolio details {
+  min-width: 0;
+}
+@media (max-width: 780px) {
+  .tabs {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .tabs button {
+    font-size: 13px;
+  }
+  .tabs svg {
+    display: none;
+  }
+  #portfolio .fields {
+    display: block;
+  }
+  #portfolio label {
+    margin-top: 12px;
+  }
+  .photo-strip img {
+    width: 108px;
+  }
+}
