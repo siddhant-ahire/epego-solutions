@@ -1,0 +1,9 @@
+# Only the production source and dependency manifests enter the build context.
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!server.js
+!seed.js
+!public/
+!public/**

@@ -1,0 +1,31 @@
+import icons from "./icons.js";
+export const $ = (s) => document.querySelector(s);
+export const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+export const icon = (k) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[k] || icons["building-2"]}</svg>`;
+export const logo =
+  '<a href="/" class="logo"><img src="/logo.webp" alt="ZEPEGO Solutions"></a>';
+export async function api(path, data) {
+  const file = data instanceof File;
+  const response = await fetch(
+    "/api/" + path,
+    data
+      ? {
+          method: "POST",
+          headers: {
+            "X-Zepego": "1",
+            "Content-Type": file ? data.type : "application/json",
+          },
+          body: file ? data : JSON.stringify(data),
+        }
+      : {},
+  );
+  const out = await response.json().catch(() => ({}));
+  if (!response.ok)
+    throw Error(
+      out.error ||
+        (response.status === 401 ? "Sign in again." : "Please try again."),
+    );
+  return out;
+}
