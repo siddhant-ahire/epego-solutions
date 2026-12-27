@@ -33,18 +33,16 @@ CREATE INDEX IF NOT EXISTS dates ON events(created)`);
 sql("INSERT OR IGNORE INTO content VALUES(1,?)").run(JSON.stringify(seed));
 const content = () => {
   const saved = JSON.parse(sql("SELECT json FROM content").get().json);
-  return { ...saved, brand: { ...brandDefaults, ...saved.brand } };
+  const brand = { ...brandDefaults };
+  for (const key of Object.keys(brand)) {
+    if (saved.brand?.[key] !== undefined) brand[key] = saved.brand[key];
+  }
+  return { ...saved, brand };
 };
 function validBrand(brand) {
-  if (
-    !brand ||
-    typeof brand.showLogo !== "boolean" ||
-    typeof brand.showReel !== "boolean"
-  )
-    return false;
+  if (!brand || typeof brand.showLogo !== "boolean") return false;
   const limits = {
     alt: 120,
-    reelLabel: 24,
     copyright: 200,
     note: 300,
     privacyLabel: 60,
@@ -174,7 +172,6 @@ app.post("/api/event", (req, res) => {
       "Instagram",
       "Share",
       "Email",
-      "Reel play",
     ].includes(kind) ||
     /bot|crawler|spider/i.test(ua)
   )
@@ -257,7 +254,7 @@ app.get("/api/dashboard", (req, res) => {
         k +
         " label,count(*) n" +
         (k === "kind"
-          ? " FROM events WHERE created>=? AND kind!='View' "
+          ? " FROM events WHERE created>=? AND kind IN ('Call','WhatsApp','Instagram','Share','Email') "
           : views) +
         " GROUP BY 1 ORDER BY n DESC LIMIT 20",
     ).all(start);

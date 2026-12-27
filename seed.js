@@ -166,8 +166,6 @@ export const flooring = {
 };
 
 export const brandDefaults = {
-  showReel: true,
-  reelLabel: "Watch our reel",
   logo: "/logo.webp",
   alt: "ZEPEGO Solutions",
   showLogo: true,

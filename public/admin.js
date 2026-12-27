@@ -104,7 +104,7 @@ function overview() {
    device: "Devices",
    place: "Approximate locations",
    browser: "Browsers",
-   kind: "Contact clicks & reel plays",
+   kind: "Contact clicks",
  })
    .map(
      ([k, title]) =>
@@ -183,7 +183,6 @@ function editor() {
  <div><label>Upload logo<input id="logo-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
  <small>PNG, WebP or JPEG up to 12 MB. Use a transparent PNG for a clean background.</small>
  ${brandField("alt", "Logo description", 120)}</div></div></div>
- <div class="panel"><h3>Homepage reel</h3><label class="footer-toggle"><input type="checkbox" data-brand="showReel" ${brand.showReel ? "checked" : ""}> Show promo on the homepage</label>${brandField("reelLabel", "Play button label", 24)}<small><a href="/promo.mp4" target="_blank" rel="noopener">Preview the 60-second video ↗</a> · Contact details inside the video are fixed at export.</small></div>
  <div class="panel"><h3>Footer</h3>
  <label class="footer-toggle"><input type="checkbox" data-brand="showLogo" ${brand.showLogo ? "checked" : ""}> Show website logo in footer</label>
  <div class="fields">${brandField("copyright", "Copyright line · {year} updates automatically", 200)}

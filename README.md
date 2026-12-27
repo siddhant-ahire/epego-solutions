@@ -5,7 +5,7 @@ Run from this directory with Node.js 24. Dependencies are already installed on t
 - Website at http://127.0.0.1:4179/
 - Admin at http://127.0.0.1:4179/admin
 - Local password is generated on first start in `data/admin-password.txt`. Keep it private. Use a password manager in production.
-- In Edit website, change the fields and choose Publish changes. Reload the public page to see updates. The first two services are additional homepage slides. Four services are visible before expansion. Enter Instagram as a username only. The primary number is also the documented WhatsApp number.
+- In Edit website, change the fields and choose Publish changes. Reload the public page to see updates. The first two services are additional homepage slides. All services are visible by default. Enter Instagram as a username only. The primary number is also the documented WhatsApp number.
 - Enquiries stores submissions without emailing anyone. Search, filter and update their status. Refresh for new submissions. Use Overview for 7, 30 or 90 calendar days in India time.
 - The main lobby and first four service illustrations are generated. Other photos and the logo are from the supplied marketing materials. Confirm usage rights and contact details before launch.
 

@@ -1,4 +1,3 @@
-import { setupReel } from "./reel.js";
 import { portfolioSections, setupGallery } from "./portfolio.js";
 import { $, esc as e, icon as i, api, logo, footer } from "./shared.js";
 const s = await api("site").catch(() => {
@@ -49,8 +48,8 @@ const label = (t) => (t.trim() ? `<div class="label">${e(t)}</div>` : "");
 $("#app").innerHTML = `
 <header><div class="wrap row">${logo(s.brand)}<nav>${links.map((l, n) => `<a href="#${ids[n]}">${e(l)}</a>`).join("")}</nav><a href="#contact" class="btn">Get a Quote ${i("arrow-up-right")}</a><button class="mobile" aria-label="Menu">${i("menu")}</button></div></header>
 <section id="home"><div id="scene"></div><div class="wrap controls row"><div id="steps"></div><div class="row"><button aria-label="Previous slide">${i("arrow-left")}</button><button aria-label="Next slide">${i("arrow-right")}</button></div></div></section>
-<section class="block wrap" id="services">${label(h.services.label)}<div class="row sectiontitle"><h2>${e(h.services.title)}</h2><button id="all">View all services ${i("arrow-right")}</button></div>
-<div class="cards">${s.services.map((v, n) => `<button class="card" data-n="${n}" ${n >= 4 ? "hidden" : ""}><img loading="lazy" src="${e(v.image)}" alt=""><span>${i(v.icon)}${e(v.title)}${i("arrow-up-right")}</span></button>`).join("")}</div></section>
+<section class="block wrap" id="services">${label(h.services.label)}<div class="row sectiontitle"><h2>${e(h.services.title)}</h2></div>
+<div class="cards">${s.services.map((v, n) => `<button class="card" data-n="${n}"><img loading="lazy" src="${e(v.image)}" alt=""><span>${i(v.icon)}${e(v.title)}${i("arrow-up-right")}</span></button>`).join("")}</div></section>
 <section id="industries" class="block"><div class="wrap">${label(h.industries.label)}<h2>${e(h.industries.title)}</h2><div class="grid">${s.industries
   .split(",")
   .map(
@@ -103,15 +102,6 @@ addEventListener("scroll", highlight);
 highlight();
 if (location.hash && ids.includes(location.hash.slice(1)))
   $(location.hash).scrollIntoView();
-$("#all").hidden = s.services.length <= 4;
-$("#all").onclick = () => {
-  const expand = $(".card:nth-child(5)").hidden;
-  document
-    .querySelectorAll(".card")
-    .forEach((c, n) => (c.hidden = !expand && n >= 4));
-  $("#all").innerHTML =
-    (expand ? "Show fewer" : "View all services") + i("arrow-right");
-};
 const modal = $("dialog");
 $("dialog button").onclick = () => modal.close();
 $(".cards").onclick = (ev) => {
@@ -176,5 +166,3 @@ $("form").onsubmit = async (ev) => {
 };
 
 setupGallery(s);
-
-setupReel(s.brand, track);
