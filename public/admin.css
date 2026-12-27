@@ -361,3 +361,70 @@ details .fields {
     gap: 10px;
   }
 }
+
+.tabs {
+  flex-wrap: wrap;
+}
+.backup {
+  display: grid;
+  gap: 18px;
+  max-width: 920px;
+}
+.backup .panel,
+#restore-review:not([hidden]) {
+  display: grid;
+  gap: 16px;
+}
+.backup h3 {
+  margin: 0;
+}
+.backup .btn {
+  justify-self: start;
+}
+.backup input[type="file"] {
+  font-size: 14px;
+}
+.snapshot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.snapshot div {
+  display: grid;
+  background: #f7f4fb;
+  padding: 14px;
+  border-radius: 12px;
+}
+.snapshot b {
+  font-size: 24px;
+  color: var(--purple);
+}
+.caution {
+  background: #fff4df;
+  border-left: 4px solid #eb982e;
+  border-radius: 6px;
+  padding: 14px;
+  color: #713c08;
+  font-size: 14px;
+}
+#restore-review {
+  border-top: 1px solid #e8e4ef;
+  padding-top: 20px;
+}
+#restore {
+  background: #9b2243;
+}
+@media (max-width: 600px) {
+  .snapshot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .backup .panel > * {
+    min-width: 0;
+  }
+  .backup select {
+    font-size: 14px;
+  }
+  .backup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

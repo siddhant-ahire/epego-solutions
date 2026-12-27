@@ -11,7 +11,7 @@ RUN npm ci --omit=dev --include=optional --no-audit --no-fund \
     && node -e "require('sharp'); require('node:sqlite')" \
     && npm cache clean --force
 
-COPY server.js seed.js docker-start.js ./
+COPY server.js backups.js seed.js docker-start.js ./
 COPY public/ ./public/
 
 # Railway supplies PORT at runtime. Mount the persistent volume at /data.

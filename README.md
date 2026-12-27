@@ -16,3 +16,11 @@ Use a single Node process with a persistent disk, HTTPS reverse proxy and privat
 With Cloudflare, enable visitor location headers and set TRUST_CLOUDFLARE=1 only behind an origin restricted to Cloudflare with incoming geo and connecting IP headers overwritten by the trusted edge. Otherwise locations show Unknown and rate limits apply to the immediate peer. Configure edge rate limiting before public launch. Test with external traffic after deployment.
 
 Analytics uses an anonymous local browser identifier, respects Do Not Track, and retains activity for up to 90 days plus a cleanup interval. Sources are referrer hostnames. Browser and device classification are approximate. Page load time includes the browser load event, not subsequent interactions. Contact clicks do not establish completed calls or messages. No IP is stored in SQLite. Enquiries persist until removed by the operator. Agree on retention and privacy wording with the client before public launch. Unused uploads remain on disk until manually cleaned.
+
+## Backups and recovery
+
+Open Admin → Backups → Download backup before a deployment. The compressed .zepego snapshot contains the published settings, all uploaded WebP files, enquiries with their statuses and stored analytics. Keep it off the server and protect it as private customer data. It is not encrypted. Passwords, sessions, source code, bundled static assets, local exports and hosting configuration are outside the snapshot.
+
+To recover, run this same application with a fresh writable data directory, sign in using the deployment's current admin password and select the file in Backups. Check the preview, select full recovery or website only, and confirm. A full restore replaces enquiries and analytics, including changes after the backup. Download the current state first. Website only keeps those records. Unrelated files are not deleted. Previews expire after ten minutes. The upload limit is 512 MB compressed and 1 GB expanded, subject to host request limits, temporary disk and free volume space.
+
+For the included Railway Dockerfile, keep a persistent volume mounted at /data. The default DATA_DIR is /data/zepego. Download your existing data before changing any mount or variable. Without a persistent volume, files can disappear during redeployment.

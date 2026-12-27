@@ -34,6 +34,8 @@ test("ZEPEGO public and private flows", async (t) => {
     });
   assert.equal((await request("dashboard")).status, 401);
   assert.equal((await request("site", {})).status, 401);
+  assert.equal((await request("backup")).status, 401);
+  assert.equal((await request("backup/restore", {})).status, 401);
   assert.equal((await request("login", { password: "wrong" })).status, 401);
   assert.equal((await request("enquiry", {})).status, 400);
   assert.ok(
@@ -123,6 +125,69 @@ test("ZEPEGO public and private flows", async (t) => {
   assert.deepEqual(after.headings, site.headings);
   assert.deepEqual(after.clients, clients);
   assert.deepEqual(after.gallery, [project]);
+  const backup = await request("backup");
+  assert.equal(backup.status, 200);
+  const bytes = Buffer.from(await backup.arrayBuffer());
+  const { gunzipSync, gzipSync } = await import("node:zlib");
+  const raw = gunzipSync(bytes).toString();
+  assert.ok(!raw.includes(password));
+  const preview = (body) =>
+    fetch("http://127.0.0.1:" + server.address().port + "/api/backup/preview", {
+      method: "POST",
+      body,
+      headers: {
+        "content-type": "application/octet-stream",
+        "x-zepego": "1",
+        cookie,
+      },
+    });
+  const restore = (id, includeRecords = true) =>
+    request("backup/restore", { id, includeRecords, confirm: true });
+  assert.equal(
+    (await preview(bytes.subarray(0, bytes.length - 7))).status,
+    400,
+  );
+  assert.equal(
+    (await preview(gzipSync(raw.replace('["image","', '["image","../'))))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await preview(gzipSync(raw.replace('"Published"', '""')))).status,
+    400,
+  );
+  assert.equal((await (await request("site")).json()).headline, "Published");
+  const changed = { ...after, headline: "Changed" };
+  assert.ok((await request("site", changed)).ok);
+  assert.ok((await request("status", { id: leads[0].id, status: "New" })).ok);
+  const original = readFileSync(dir + project.photos[0]);
+  rmSync(dir + project.photos[0]);
+  const check = await (await preview(bytes)).json();
+  assert.equal(check.images, 1);
+  assert.equal(check.events, 3);
+  assert.equal(check.leads, 1);
+  assert.equal((await restore("wrong")).status, 400);
+  assert.ok((await restore(check.id, false)).ok);
+  assert.deepEqual(readFileSync(dir + project.photos[0]), original);
+  assert.equal(
+    (await (await request("dashboard")).json()).leads[0].status,
+    "New",
+  );
+  assert.equal((await restore(check.id)).status, 400);
+  const stale = await (await preview(bytes)).json();
+  await request("enquiry", {
+    name: "New lead",
+    phone: "1234567890",
+    message: "After backup",
+  });
+  assert.equal((await restore(stale.id)).status, 409);
+  const full = await (await preview(bytes)).json();
+  assert.ok((await restore(full.id)).ok);
+  const restored = await (await request("dashboard")).json();
+  assert.deepEqual(restored.site, after);
+  assert.equal(restored.leads.length, 1);
+  assert.equal(restored.leads[0].status, "Closed");
+  assert.deepEqual(restored.stats, stats);
   assert.ok((await request("portfolio", { clients: [], gallery: [] })).ok);
   assert.deepEqual((await (await request("site")).json()).gallery, []);
   await request("logout", {});

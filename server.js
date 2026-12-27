@@ -1,3 +1,4 @@
+import { installBackups } from "./backups.js";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, timingSafeEqual, randomUUID } from "node:crypto";
@@ -39,7 +40,7 @@ const content = () => {
   }
   return { ...saved, brand };
 };
-function validBrand(brand) {
+function validBrand(brand, root = dir) {
   if (!brand || typeof brand.showLogo !== "boolean") return false;
   const limits = {
     alt: 120,
@@ -61,7 +62,7 @@ function validBrand(brand) {
     brand.logo === brandDefaults.logo ||
     (typeof brand.logo === "string" &&
       /^\/media\/[a-f0-9-]{36}\.webp$/.test(brand.logo) &&
-      fs.existsSync(dir + brand.logo))
+      fs.existsSync(root + brand.logo))
   );
 }
 // Initialize older sites once. Explicit removals stay removed after restart.
@@ -165,14 +166,9 @@ app.post("/api/event", (req, res) => {
     ua = req.get("user-agent") || "";
   if (
     !/^[a-f0-9-]{36}$/.test(visitor) ||
-    ![
-      "View",
-      "Call",
-      "WhatsApp",
-      "Instagram",
-      "Share",
-      "Email",
-    ].includes(kind) ||
+    !["View", "Call", "WhatsApp", "Instagram", "Share", "Email"].includes(
+      kind,
+    ) ||
     /bot|crawler|spider/i.test(ua)
   )
     return res.sendStatus(204);
@@ -307,17 +303,16 @@ app.post(
   },
 );
 // Keep the portfolio independent of edits from another open website editor.
-app.post("/api/portfolio", (req, res) => {
-  const { clients, gallery } = req.body || {};
+function validPortfolio({ clients, gallery, headings }, root = dir) {
   const text = (value, max = 120) =>
     typeof value === "string" && value.length <= max;
   const photo = (url) =>
     typeof url === "string" &&
     /^\/media\/[a-f0-9-]{36}\.webp$/.test(url) &&
-    fs.existsSync(dir + url);
+    fs.existsSync(root + url);
   if (
-    (req.body.headings !== undefined &&
-      !validHeadings(req.body.headings, ["clients", "gallery"])) ||
+    (headings !== undefined &&
+      !validHeadings(headings, ["clients", "gallery"])) ||
     !Array.isArray(clients) ||
     clients.length > 60 ||
     !Array.isArray(gallery) ||
@@ -341,7 +336,12 @@ app.post("/api/portfolio", (req, res) => {
         p.photos.every((url) => demoPhotos.has(url) || photo(url)),
     )
   )
-    return invalid(res);
+    return false;
+  return true;
+}
+app.post("/api/portfolio", (req, res) => {
+  if (!validPortfolio(req.body || {})) return invalid(res);
+  const { clients, gallery } = req.body;
   const updated = {
     ...content(),
     clients: clients.map(({ name, logo, demo }) => ({
@@ -366,20 +366,19 @@ app.post("/api/portfolio", (req, res) => {
   sql("UPDATE content SET json=?").run(JSON.stringify(updated));
   res.json({ ok: true });
 });
-app.post("/api/site", (req, res) => {
-  const s = req.body,
-    valid = (v, model) =>
-      Object.keys(model).every(
-        (k) =>
-          typeof v?.[k] === "string" &&
-          v[k].length <= 2500 &&
-          (v[k].trim() || ["alternate", "instagram"].includes(k)),
-      ) && /^\/(media\/)?[a-z0-9-]+\.webp$/.test(v.image);
+function validSite(s, root = dir) {
+  const valid = (v, model) =>
+    Object.keys(model).every(
+      (k) =>
+        typeof v?.[k] === "string" &&
+        v[k].length <= 2500 &&
+        (v[k].trim() || ["alternate", "instagram"].includes(k)),
+    ) && /^\/(media\/)?[a-z0-9-]+\.webp$/.test(v.image);
   const { services, ...base } = seed;
   if (
     !valid(s, base) ||
     !validHeadings(s.headings) ||
-    !validBrand(s.brand) ||
+    !validBrand(s.brand, root) ||
     !phone(s.phone) ||
     !phone(s.whatsapp) ||
     (s.alternate && !phone(s.alternate)) ||
@@ -389,7 +388,19 @@ app.post("/api/site", (req, res) => {
     s.services.length > 50 ||
     !s.services.every((v) => valid(v, services[0]))
   )
-    return invalid(res);
+    return false;
+  return true;
+}
+installBackups(app, {
+  db,
+  dir,
+  content,
+  token,
+  validate: (site, root) => validSite(site, root) && validPortfolio(site, root),
+});
+app.post("/api/site", (req, res) => {
+  const s = req.body;
+  if (!s || !validSite(s)) return invalid(res);
   const { clients, gallery } = content();
   sql("UPDATE content SET json=?").run(
     JSON.stringify({ ...s, clients, gallery }),

@@ -1,4 +1,6 @@
 export default {
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+  upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
   "arrow-up-right": '  <path d="M7 7h10v10" />\n  <path d="M7 17 17 7" />\n',
   "arrow-right": '  <path d="M5 12h14" />\n  <path d="m12 5 7 7-7 7" />\n',
   "arrow-left": '  <path d="m12 19-7-7 7-7" />\n  <path d="M19 12H5" />\n',

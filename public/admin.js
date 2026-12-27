@@ -1,3 +1,4 @@
+import { backups } from "./backups.js";
 import { nameFields } from "./shared.js";
 import { editPortfolio } from "./portfolio-editor.js";
 import { $, esc as e, icon as i, api, logo, footer } from "./shared.js";
@@ -5,7 +6,13 @@ let days = 30,
   data,
   tab = 0,
   dirty = false;
-const tabs = ["Overview", "Enquiries", "Edit website", "Clients & Gallery"];
+const tabs = [
+  "Overview",
+  "Enquiries",
+  "Edit website",
+  "Clients & Gallery",
+  "Backups",
+];
 const date = (ms) =>
   new Date(ms).toLocaleDateString("en-IN", {
     day: "numeric",
@@ -50,7 +57,7 @@ async function load() {
     return login();
   }
   $("#app").innerHTML =
-    `<header><div class="wrap row">${logo(data.site.brand)}<a href="/" target="_blank">View site ${i("arrow-up-right")}</a><button>${i("log-out")}Sign out</button></div></header><div class="workspace"><div class="tabs">${tabs.map((t, n) => `<button class="${tab === n ? "active" : ""}">${i(["chart-no-axes-combined", "inbox", "pencil", "briefcase-business"][n])}${t}</button>`).join("")}</div><section></section></div>`;
+    `<header><div class="wrap row">${logo(data.site.brand)}<a href="/" target="_blank">View site ${i("arrow-up-right")}</a><button>${i("log-out")}Sign out</button></div></header><div class="workspace"><div class="tabs">${tabs.map((t, n) => `<button class="${tab === n ? "active" : ""}">${i(["chart-no-axes-combined", "inbox", "pencil", "briefcase-business", "download"][n])}${t}</button>`).join("")}</div><section></section></div>`;
   $("header button").onclick = async () => {
     if (discard()) {
       await api("logout", {});
@@ -72,6 +79,7 @@ async function load() {
     inbox,
     editor,
     () => editPortfolio(data.site, (value) => (dirty = value)),
+    backups,
   ][tab]();
 }
 function overview() {
