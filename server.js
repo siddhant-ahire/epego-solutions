@@ -31,14 +31,20 @@ CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY,created INTEGER,name TEX
 CREATE TABLE IF NOT EXISTS events(created INTEGER,visitor TEXT,kind TEXT,device TEXT,browser TEXT,source TEXT,place TEXT,ms INTEGER);
 CREATE INDEX IF NOT EXISTS dates ON events(created)`);
 sql("INSERT OR IGNORE INTO content VALUES(1,?)").run(JSON.stringify(seed));
-const content = () => ({
-  brand: { ...brandDefaults },
-  ...JSON.parse(sql("SELECT json FROM content").get().json),
-});
+const content = () => {
+  const saved = JSON.parse(sql("SELECT json FROM content").get().json);
+  return { ...saved, brand: { ...brandDefaults, ...saved.brand } };
+};
 function validBrand(brand) {
-  if (!brand || typeof brand.showLogo !== "boolean") return false;
+  if (
+    !brand ||
+    typeof brand.showLogo !== "boolean" ||
+    typeof brand.showReel !== "boolean"
+  )
+    return false;
   const limits = {
     alt: 120,
+    reelLabel: 24,
     copyright: 200,
     note: 300,
     privacyLabel: 60,
@@ -161,9 +167,15 @@ app.post("/api/event", (req, res) => {
     ua = req.get("user-agent") || "";
   if (
     !/^[a-f0-9-]{36}$/.test(visitor) ||
-    !["View", "Call", "WhatsApp", "Instagram", "Share", "Email"].includes(
-      kind,
-    ) ||
+    ![
+      "View",
+      "Call",
+      "WhatsApp",
+      "Instagram",
+      "Share",
+      "Email",
+      "Reel play",
+    ].includes(kind) ||
     /bot|crawler|spider/i.test(ua)
   )
     return res.sendStatus(204);

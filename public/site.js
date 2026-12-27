@@ -1,3 +1,4 @@
+import { setupReel } from "./reel.js";
 import { portfolioSections, setupGallery } from "./portfolio.js";
 import { $, esc as e, icon as i, api, logo, footer } from "./shared.js";
 const s = await api("site").catch(() => {
@@ -175,3 +176,5 @@ $("form").onsubmit = async (ev) => {
 };
 
 setupGallery(s);
+
+setupReel(s.brand, track);
