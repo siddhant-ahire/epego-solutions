@@ -7,3 +7,4 @@
 !seed.js
 !public/
 !public/**
+!docker-start.js
